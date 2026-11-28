@@ -122,6 +122,63 @@ def list_filters(message):
     items = "\n".join([f"• `{k}`" for k in chat_filters.keys()])
     bot.reply_to(message, f"📋 သိမ်းထားတဲ့ Filter များ:\n{items}", parse_mode="Markdown")
 
+@bot.message_handler(commands=["id"])
+def show_id(message):
+    target_id = message.reply_to_message.from_user.id if message.reply_to_message else message.from_user.id
+    bot.reply_to(message, f"Chat ID: `{message.chat.id}`\nUser ID: `{target_id}`", parse_mode="Markdown")
+
+@bot.message_handler(commands=["pin"])
+def pin_msg(message):
+    if message.chat.type == "private":
+        return
+    if not is_admin(message.chat.id, message.from_user.id):
+        bot.reply_to(message, "ဒီ Command ကို Admin တွေသာ သုံးနိုင်ပါတယ်။")
+        return
+    if not message.reply_to_message:
+        bot.reply_to(message, "Pin လုပ်ချင်တဲ့ Message ကို Reply လုပ်ပြီး `/pin` ဟု ရိုက်ပါ။", parse_mode="Markdown")
+        return
+    try:
+        bot.pin_chat_message(message.chat.id, message.reply_to_message.message_id)
+        bot.reply_to(message, "📌 Message ကို Pin လုပ်ပြီးပါပြီ။")
+    except Exception:
+        bot.reply_to(message, "Pin လုပ်ခွင့် (Pin messages) Bot မှာ ဖွင့်ထားဖို့ လိုပါတယ်။")
+
+@bot.message_handler(commands=["unpin"])
+def unpin_msg(message):
+    if message.chat.type == "private":
+        return
+    if not is_admin(message.chat.id, message.from_user.id):
+        bot.reply_to(message, "ဒီ Command ကို Admin တွေသာ သုံးနိုင်ပါတယ်။")
+        return
+    try:
+        if message.reply_to_message:
+            bot.unpin_chat_message(message.chat.id, message.reply_to_message.message_id)
+        else:
+            bot.unpin_chat_message(message.chat.id)
+        bot.reply_to(message, "📍 Pin ဖြုတ်ပြီးပါပြီ။")
+    except Exception:
+        bot.reply_to(message, "Unpin လုပ်မရပါ၊ Bot Permission ကို စစ်ဆေးပါ။")
+
+@bot.message_handler(commands=["ban"])
+def ban_user(message):
+    if message.chat.type == "private":
+        return
+    if not is_admin(message.chat.id, message.from_user.id):
+        bot.reply_to(message, "Member ကို Ban လုပ်ဖို့ Admin ဖြစ်ရပါမယ်။")
+        return
+    if not message.reply_to_message:
+        bot.reply_to(message, "Ban လုပ်ချင်တဲ့သူရဲ့ Message ကို Reply လုပ်ပြီး `/ban` ဟု ရိုက်ပါ။", parse_mode="Markdown")
+        return
+    target = message.reply_to_message.from_user
+    if is_admin(message.chat.id, target.id):
+        bot.reply_to(message, "Admin ကို Ban လုပ်လို့ မရပါ။")
+        return
+    try:
+        bot.ban_chat_member(message.chat.id, target.id)
+        bot.reply_to(message, f"🚫 {target.first_name} ကို Group ထဲမှ Ban လုပ်လိုက်ပါပြီ။")
+    except Exception:
+        bot.reply_to(message, "Ban လုပ်ခွင့် (Ban users) Bot မှာ ဖွင့်ပေးထားဖို့ လိုပါတယ်။")
+
 # Link ဖျက်ခြင်း နှင့် Filter စကားလုံး ကိုက်ညီလျှင် ပြန်ဖြေခြင်း
 @bot.message_handler(func=lambda m: True, content_types=["text"])
 def handle_group_text(message):
